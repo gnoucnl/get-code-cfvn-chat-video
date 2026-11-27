@@ -23,8 +23,10 @@ from goplay_tool.services.codes.code_dispatcher import CodeDispatcher
 from goplay_tool.services.codes.code_matcher import CodeMatcher
 from goplay_tool.services.goplay.auth_controller import GoPlayAuthController
 from goplay_tool.services.goplay.giftcode_client import GoPlayGiftCodeClient
+from goplay_tool.services.video.video_controller import VideoScannerController
 from goplay_tool.services.youtube_chat.chat_service import YouTubeChatService
 from goplay_tool.ui.components.theme import COLORS, apply_dark_theme
+from goplay_tool.ui.video_panel import VideoScannerPanel
 from goplay_tool.utils.app_paths import get_asset_path
 from goplay_tool.utils.logger import VIDEO_RELATED_CATEGORIES, CategorizedLogger, app_logger
 from goplay_tool.utils.process_manager import process_manager
@@ -42,8 +44,8 @@ class MainWindow:
     ) -> None:
         self.root = root
         self.root.title("⚡ Tool Auto Code Live CF - GoPLAY (No API)")
-        self.root.geometry("920x680")
-        self.root.minsize(720, 540)
+        self.root.geometry("960x780")
+        self.root.minsize(780, 640)
 
         icon_path = get_asset_path("assets/icon.ico")
         if icon_path.exists():
@@ -90,8 +92,14 @@ class MainWindow:
             event_bus=self.event_bus,
             logger=self.logger,
         )
-        self.video_controller: Any = None
-        self.video_panel: Any = None
+        self.video_controller = VideoScannerController(
+            app_state=self.app_state,
+            event_bus=self.event_bus,
+            code_dispatcher=self.code_dispatcher,
+            config=self.scanner_config,
+            logger=self.logger,
+        )
+        self.video_panel: VideoScannerPanel | None = None
         self.input_thread: threading.Thread | None = None
         self._closed = False
 
@@ -130,6 +138,7 @@ class MainWindow:
         self.event_bus.subscribe("chat_disconnected", self._handle_chat_disconnected_ui)
         self.event_bus.subscribe("code_detected", self._handle_code_detected_ui)
         self.event_bus.subscribe("code_result", self._handle_code_result_ui)
+        self.event_bus.subscribe("video_telemetry", self._handle_video_telemetry_ui)
 
     def _pump_events(self) -> None:
         if self._closed:
@@ -410,10 +419,19 @@ class MainWindow:
             style="MainBg.TLabel",
         ).pack(side="left")
 
-        # --- Khung chờ cho Video Scanner Panel ---
+        # --- Khung chứa Video Scanner Panel ---
         self.video_slot_frame = ttk.Frame(self.main_container)
         self.video_slot_frame.grid(row=2, column=0, sticky="nsew", pady=(0, 4))
         self.video_slot_frame.columnconfigure(0, weight=1)
+        self.video_slot_frame.rowconfigure(0, weight=1)
+
+        self.video_panel = VideoScannerPanel(
+            self.video_slot_frame,
+            on_start_scan=self.start_video_scanner,
+            on_stop_scan=self.stop_video_scanner,
+            on_retry_ocr=self.retry_video_ocr,
+        )
+        self.video_panel.grid(row=0, column=0, sticky="nsew")
 
         # --- Nhật ký hệ thống ---
         log_section = ttk.LabelFrame(self.main_container, text="📜 Nhật Ký Hệ Thống", padding="4")
@@ -503,6 +521,15 @@ class MainWindow:
 
         self.logger.log("GIFTCODE", f"Kết quả nhập Code {code}: {message}", level)
         self.update_stats()
+
+    def _handle_video_telemetry_ui(self, payload: dict[str, Any]) -> None:
+        """Cập nhật dữ liệu đo lường Video Scanner từ luồng nền lên giao diện."""
+        if self._closed or self.video_panel is None:
+            return
+        data = dict(payload)
+        if not data.get("roi_coords"):
+            data["roi_coords"] = "Chưa khóa"
+        self.video_panel.update_telemetry(data)
 
     # ------------------------------------------------------------------
     # XỬ LÝ CODE & PIPELINE TƯƠNG THÍCH NGƯỢC
@@ -764,6 +791,42 @@ class MainWindow:
         self.status_var.set("🔴 Đã dừng")
         self.start_btn.config(state=tk.NORMAL)
         self.stop_btn.config(state=tk.DISABLED)
+
+    # ------------------------------------------------------------------
+    # ĐIỀU KHIỂN VIDEO OCR AUTO ROI SCANNER
+    # ------------------------------------------------------------------
+    def start_video_scanner(self) -> None:
+        """Khởi chạy quét GiftCode từ luồng livestream qua Video OCR Auto ROI Scanner."""
+        youtube_url = self.url_var.get().strip()
+        if not youtube_url:
+            messagebox.showerror("Lỗi", "Vui lòng nhập URL YouTube Live để quét Video!")
+            return
+        try:
+            with self.app_state.lock:
+                if not self.app_state.chat_running:
+                    self.app_state.processed_codes.clear()
+                    self.app_state.processing_codes.clear()
+
+            if self.video_controller is not None:
+                self.video_controller.start(youtube_url)
+        except Exception as e:
+            self.logger.error("VIDEO", f"Lỗi khởi chạy Video Scanner: {str(e)}")
+            messagebox.showerror("Lỗi", f"Không thể bật Video Scanner:\n{str(e)}")
+
+    def stop_video_scanner(self) -> None:
+        """Dừng quét Video OCR và giải phóng toàn bộ tài nguyên."""
+        if self.video_controller is not None:
+            self.video_controller.stop()
+
+    def retry_video_ocr(self) -> None:
+        """Thử lại thiết lập Tesseract OCR khi mạng hoặc môi trường vừa được khắc phục."""
+        if self.video_controller is not None:
+            if hasattr(self.video_controller, "retry_ocr_setup"):
+                self.video_controller.retry_ocr_setup()
+            else:
+                youtube_url = self.url_var.get().strip()
+                if youtube_url:
+                    self.start_video_scanner()
 
     # ------------------------------------------------------------------
     # QUẢN LÝ PATTERN REGEX
