@@ -1,0 +1,7 @@
+{
+  "name": "Mặc định (CFEWC + 6 ký tự in hoa)",
+  "regex": "\\bCFEWC[A-Z]{6}\\b",
+  "description": "chuỗi cố định 'CFEWC' + 6 ký tự (chữ in hoa)",
+  "prefix": "CFEWC",
+  "samples": []
+}
