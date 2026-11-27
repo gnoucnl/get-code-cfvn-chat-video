@@ -1,0 +1,11 @@
+# ==============================================================================
+# GoPLAY CF Auto Code Live - Thư viện Phát triển, Kiểm thử & Đóng gói (Dev)
+# ==============================================================================
+
+-r requirements.txt
+
+# Khung kiểm thử tự động (Unit Test, Integration Test)
+pytest>=7.4.0
+
+# Công cụ đóng gói ứng dụng thành file thực thi duy nhất (.exe) cho Windows
+pyinstaller>=6.0.0

@@ -1,0 +1,42 @@
+# ==============================================================================
+# GoPLAY CF Auto Code Live - Danh sách thư viện Runtime bắt buộc (Production)
+# Phiên bản: 2.0.0
+# Lưu ý: Tesseract OCR và FFmpeg được quản lý tải tự động vào LocalAppData,
+#        TUYỆT ĐỐI KHÔNG cài binary Tesseract qua pip.
+# ==============================================================================
+
+# Quản lý tương tác Clipboard Windows để sao chép nhanh GiftCode
+pyperclip>=1.8.2
+
+# Thu thập tin nhắn bình luận YouTube Livestream theo thời gian thực
+pytchat>=0.5.5
+
+# Tự động hóa trình duyệt web để vượt kiểm tra và duy trì phiên đăng nhập GoPLAY
+selenium>=4.15.0
+
+# Gửi yêu cầu HTTP/HTTPS tốc độ cao tới API GoPLAY đổi thưởng GiftCode
+requests>=2.31.0
+
+# Trình điều khiển Chrome ẩn danh chống phát hiện bot Cloudflare khi đăng nhập
+undetected-chromedriver>=3.5.5
+
+# Cung cấp công cụ tiện ích đóng gói và tương thích môi trường runtime
+setuptools>=68.0.0
+
+# Trích xuất URL luồng trực tiếp (Direct Stream URL) từ YouTube Live không cần API key
+yt-dlp>=2024.08.06
+
+# Xử lý ma trận ảnh máy tính tốc độ cao (không chứa GUI backend để giảm dung lượng)
+opencv-python-headless>=4.8.0.76
+
+# Thao tác mảng số học đa chiều cho dữ liệu pixel khung hình video
+numpy>=1.24.0
+
+# Cầu nối gọi công cụ nhận dạng quang học ký tự (Tesseract OCR)
+pytesseract>=0.3.10
+
+# Đọc, chuyển đổi và thao tác khuôn dạng hình ảnh chuẩn Python
+Pillow>=10.0.0
+
+# Giám sát tài nguyên hệ thống (RAM, CPU) và dọn dẹp cây tiến trình con
+psutil>=5.9.5
