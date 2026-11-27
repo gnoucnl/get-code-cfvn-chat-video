@@ -19,6 +19,8 @@ from goplay_tool.core.app_state import AppState
 from goplay_tool.core.config import ConfigManager, ScannerConfig
 from goplay_tool.core.event_bus import EventBus
 from goplay_tool.repositories.pattern_repository import PatternRepository, analyze_samples
+from goplay_tool.services.codes.code_dispatcher import CodeDispatcher
+from goplay_tool.services.codes.code_matcher import CodeMatcher
 from goplay_tool.services.goplay.auth_controller import GoPlayAuthController
 from goplay_tool.services.goplay.giftcode_client import GoPlayGiftCodeClient
 from goplay_tool.services.youtube_chat.chat_service import YouTubeChatService
@@ -79,8 +81,15 @@ class MainWindow:
             on_disconnected=lambda: self.event_bus.publish("chat_disconnected", None),
         )
 
-        # Các thành phần mở rộng (sẽ gắn ở giai đoạn tích hợp Pipeline & Video Scanner)
-        self.code_dispatcher: Any = None
+        # Các thành phần điều phối GiftCode tập trung và mở rộng Video Scanner
+        self.code_matcher = CodeMatcher(self.app_state)
+        self.code_dispatcher = CodeDispatcher(
+            app_state=self.app_state,
+            code_matcher=self.code_matcher,
+            giftcode_client=self.giftcode_client,
+            event_bus=self.event_bus,
+            logger=self.logger,
+        )
         self.video_controller: Any = None
         self.video_panel: Any = None
         self.input_thread: threading.Thread | None = None

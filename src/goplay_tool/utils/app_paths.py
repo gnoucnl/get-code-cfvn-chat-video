@@ -38,15 +38,34 @@ def get_executable_dir() -> Path:
 
 
 def get_local_appdata_dir() -> Path:
-    """Trả về thư mục LocalAppData riêng của ứng dụng để lưu runtime (Tesseract, FFmpeg), log và cấu hình."""
+    """Trả về thư mục LocalAppData riêng của ứng dụng để lưu runtime (Tesseract, FFmpeg), log và cấu hình.
+
+    Ưu tiên:
+    1. Biến môi trường `GOPLAY_TOOL_APPDATA` (phục vụ kiểm thử cô lập).
+    2. `%LOCALAPPDATA%\\ToolAutoCodeLiveCF` trên Windows thông thường.
+    3. Fallback an toàn sang thư mục dự án / temp nếu môi trường hiện tại khóa quyền ghi LocalAppData.
+    """
+    override = os.environ.get("GOPLAY_TOOL_APPDATA")
+    if override:
+        custom = Path(override).resolve()
+        if _is_dir_writable(custom):
+            return custom
+
     base = os.environ.get("LOCALAPPDATA")
-    if base:
-        root = Path(base)
-    else:
-        root = Path.home() / "AppData" / "Local"
+    root = Path(base) if base else (Path.home() / "AppData" / "Local")
     app_dir = (root / APP_LOCAL_DIR_NAME).resolve()
-    app_dir.mkdir(parents=True, exist_ok=True)
-    return app_dir
+    if _is_dir_writable(app_dir):
+        return app_dir
+
+    local_fallback = (get_executable_dir() / "runtime" / "appdata").resolve()
+    if _is_dir_writable(local_fallback):
+        return local_fallback
+
+    import tempfile
+
+    tmp_fallback = (Path(tempfile.gettempdir()) / APP_LOCAL_DIR_NAME).resolve()
+    tmp_fallback.mkdir(parents=True, exist_ok=True)
+    return tmp_fallback
 
 
 def get_runtime_dir(component: str | None = None) -> Path:
