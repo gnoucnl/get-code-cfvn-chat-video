@@ -1,7 +1,7 @@
 """Kiểm thử hồi quy bảo toàn tính toàn vẹn của mã nguồn gốc (Legacy Preservation).
 
 Đảm bảo:
-- File mã nguồn v1 `codecfnoAPI.py` còn nguyên vẹn ở thư mục gốc.
+- File mã nguồn v1 `codecfnoAPI.py` còn nguyên vẹn trong thư mục lưu trữ `tool-code-live-cf-v1`.
 - Vùng đăng nhập CF GoPLAY đóng băng bảo toàn 100% URL, Selector và Chrome Profile.
 - Endpoint API nhập GiftCode và định dạng payload JSON không bị sửa đổi.
 - Bộ lọc che dữ liệu nhạy cảm hoạt động hoàn hảo trên nhật ký.
@@ -21,9 +21,9 @@ _ROOT_DIR = Path(__file__).resolve().parents[2]
 
 
 def test_codecfnoapi_legacy_file_exists() -> None:
-    """File mã nguồn gốc codecfnoAPI.py phải luôn tồn tại và không bị xóa."""
-    legacy_file = _ROOT_DIR / "codecfnoAPI.py"
-    assert legacy_file.exists(), "File codecfnoAPI.py bị thiếu ở thư mục gốc!"
+    """File mã nguồn gốc codecfnoAPI.py phải luôn tồn tại trong thư mục lưu trữ tool-code-live-cf-v1."""
+    legacy_file = _ROOT_DIR / "tool-code-live-cf-v1" / "codecfnoAPI.py"
+    assert legacy_file.exists(), "File codecfnoAPI.py bị thiếu ở tool-code-live-cf-v1!"
     assert legacy_file.stat().st_size > 1000, "File codecfnoAPI.py bị rỗng!"
 
 
