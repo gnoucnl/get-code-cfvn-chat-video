@@ -24,7 +24,7 @@ class VideoScannerPanel(ttk.LabelFrame):
         on_stop_scan: Callable[[], None] | None = None,
         on_retry_ocr: Callable[[], None] | None = None,
     ) -> None:
-        super().__init__(parent, text="🎬 Video OCR Auto ROI Scanner", padding="6")
+        super().__init__(parent, text="🎬 Video Auto Scanner", padding="6")
 
         self._on_start_scan = on_start_scan
         self._on_stop_scan = on_stop_scan
@@ -119,7 +119,7 @@ class VideoScannerPanel(ttk.LabelFrame):
         )
         self.stream_lbl.grid(row=0, column=1, sticky="w", padx=(3, 8), pady=1)
 
-        ttk.Label(tele_grid, text="Tesseract OCR:", font=("Segoe UI", 8)).grid(row=0, column=2, sticky="w", pady=1)
+        ttk.Label(tele_grid, text="Tesseract:", font=("Segoe UI", 8)).grid(row=0, column=2, sticky="w", pady=1)
         self.tess_lbl = ttk.Label(
             tele_grid,
             textvariable=self.tesseract_status_var,
@@ -129,7 +129,7 @@ class VideoScannerPanel(ttk.LabelFrame):
         self.tess_lbl.grid(row=0, column=3, sticky="w", padx=(3, 0), pady=1)
 
         # Dòng 2: ROI State & Tọa độ ROI
-        ttk.Label(tele_grid, text="ROI State:", font=("Segoe UI", 8)).grid(row=1, column=0, sticky="w", pady=1)
+        ttk.Label(tele_grid, text="State:", font=("Segoe UI", 8)).grid(row=1, column=0, sticky="w", pady=1)
         self.roi_lbl = ttk.Label(
             tele_grid,
             textvariable=self.roi_state_var,
@@ -138,7 +138,7 @@ class VideoScannerPanel(ttk.LabelFrame):
         )
         self.roi_lbl.grid(row=1, column=1, sticky="w", padx=(3, 8), pady=1)
 
-        ttk.Label(tele_grid, text="Tọa độ ROI:", font=("Segoe UI", 8)).grid(row=1, column=2, sticky="w", pady=1)
+        ttk.Label(tele_grid, text="Tọa độ:", font=("Segoe UI", 8)).grid(row=1, column=2, sticky="w", pady=1)
         self.coords_lbl = ttk.Label(
             tele_grid,
             textvariable=self.roi_coords_var,

@@ -43,7 +43,7 @@ class MainWindow:
         logger: CategorizedLogger | None = None,
     ) -> None:
         self.root = root
-        self.root.title("⚡ Tool Auto Code Live CF - GoPLAY (No API)")
+        self.root.title("⚡ Get GiftCode")
         self.root.geometry("960x780")
         self.root.minsize(780, 640)
 
@@ -171,7 +171,7 @@ class MainWindow:
         header_frame.grid(row=0, column=0, sticky="ew", pady=(0, 4))
         header_frame.columnconfigure(0, weight=1)
 
-        title_lbl = ttk.Label(header_frame, text="⚡ TOOL AUTO CODE LIVE CF", style="Header.TLabel")
+        title_lbl = ttk.Label(header_frame, text="⚡ Get Code Live CF - By GnouC", style="Header.TLabel")
         title_lbl.grid(row=0, column=0, sticky="w")
 
         self.account_status_var = tk.StringVar(value="🔴 Chưa đăng nhập")
@@ -191,7 +191,7 @@ class MainWindow:
         left_col.columnconfigure(0, weight=1)
         left_col.rowconfigure(1, weight=1)
 
-        login_frame = ttk.LabelFrame(left_col, text="🔐 Đăng Nhập & YouTube Live", padding="6")
+        login_frame = ttk.LabelFrame(left_col, text="🔐 Login & URL Youtube", padding="6")
         login_frame.grid(row=0, column=0, sticky="ew", pady=(0, 4))
         login_frame.columnconfigure(1, weight=1)
 
@@ -205,7 +205,7 @@ class MainWindow:
             row=1, column=1, sticky="ew", padx=(4, 0), pady=1
         )
 
-        ttk.Label(login_frame, text="URL Live:").grid(row=2, column=0, sticky="w", pady=1)
+        ttk.Label(login_frame, text="URL:").grid(row=2, column=0, sticky="w", pady=1)
         self.url_var = tk.StringVar()
         ttk.Entry(login_frame, textvariable=self.url_var).grid(row=2, column=1, sticky="ew", padx=(4, 0), pady=1)
 
@@ -219,16 +219,16 @@ class MainWindow:
             row=0, column=0, sticky="ew", padx=1
         )
         self.start_btn = ttk.Button(
-            btn_frame, text="▶️ Live Chat", style="Success.TButton", command=self.start_tracker
+            btn_frame, text="▶️ Live", style="Success.TButton", command=self.start_tracker
         )
         self.start_btn.grid(row=0, column=1, sticky="ew", padx=1)
         self.stop_btn = ttk.Button(
-            btn_frame, text="⏹️ Dừng Chat", style="Danger.TButton", command=self.stop_tracker, state=tk.DISABLED
+            btn_frame, text="⏹️ Stop", style="Danger.TButton", command=self.stop_tracker, state=tk.DISABLED
         )
         self.stop_btn.grid(row=0, column=2, sticky="ew", padx=1)
 
         # Khung Pattern
-        pattern_frame = ttk.LabelFrame(left_col, text="📝 Pattern Code Quét", padding="6")
+        pattern_frame = ttk.LabelFrame(left_col, text="📝 Pattern Code", padding="6")
         pattern_frame.grid(row=1, column=0, sticky="nsew")
         pattern_frame.columnconfigure(0, weight=1)
 
@@ -249,7 +249,7 @@ class MainWindow:
             side="left", fill="x", expand=True, padx=1
         )
 
-        ttk.Label(pattern_frame, text="Mã mẫu (≥3 mã):", font=("Segoe UI", 8, "italic")).pack(
+        ttk.Label(pattern_frame, text="Pattern code (tối thiểu 3 code):", font=("Segoe UI", 8, "italic")).pack(
             anchor="w", pady=(2, 1)
         )
         sample_input_frame = ttk.Frame(pattern_frame)
@@ -281,13 +281,13 @@ class MainWindow:
 
         pat_action_row = ttk.Frame(pattern_frame)
         pat_action_row.pack(fill="x", pady=(1, 0))
-        ttk.Button(pat_action_row, text="❌ Xóa mẫu", command=self.remove_sample).pack(
+        ttk.Button(pat_action_row, text="❌ Del", command=self.remove_sample).pack(
             side="left", fill="x", expand=True, padx=1
         )
         ttk.Button(pat_action_row, text="🔍 Phân tích", style="Primary.TButton", command=self.analyze_pattern).pack(
             side="left", fill="x", expand=True, padx=1
         )
-        ttk.Button(pat_action_row, text="💾 Lưu", style="Success.TButton", command=self.save_pattern).pack(
+        ttk.Button(pat_action_row, text="💾 Save", style="Success.TButton", command=self.save_pattern).pack(
             side="left", fill="x", expand=True, padx=1
         )
 
@@ -306,11 +306,11 @@ class MainWindow:
         right_col.columnconfigure(0, weight=1)
         right_col.rowconfigure(1, weight=1)
 
-        code_mgmt_frame = ttk.LabelFrame(right_col, text="🎯 Nhập Code & Auto API", padding="6")
+        code_mgmt_frame = ttk.LabelFrame(right_col, text="🎯 Auto nhập code", padding="6")
         code_mgmt_frame.grid(row=0, column=0, sticky="ew", pady=(0, 4))
         code_mgmt_frame.columnconfigure(1, weight=1)
 
-        ttk.Label(code_mgmt_frame, text="Mã thủ công:").grid(row=0, column=0, sticky="w", padx=(0, 2))
+        ttk.Label(code_mgmt_frame, text="Code thủ công:").grid(row=0, column=0, sticky="w", padx=(0, 2))
         self.manual_code_var = tk.StringVar()
         ttk.Entry(code_mgmt_frame, textvariable=self.manual_code_var).grid(row=0, column=1, sticky="ew", padx=2)
         ttk.Button(code_mgmt_frame, text="⚡ Nhập", style="Primary.TButton", command=self.add_manual_code).grid(
@@ -341,7 +341,7 @@ class MainWindow:
         lists_frame.columnconfigure(1, weight=1)
         lists_frame.rowconfigure(0, weight=1)
 
-        codes_box_frame = ttk.LabelFrame(lists_frame, text="🔍 Code Phát Hiện", padding="4")
+        codes_box_frame = ttk.LabelFrame(lists_frame, text="🔍 Code View", padding="4")
         codes_box_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 2))
         codes_box_frame.columnconfigure(0, weight=1)
         codes_box_frame.rowconfigure(0, weight=1)
@@ -363,7 +363,7 @@ class MainWindow:
         self.codes_listbox.config(yscrollcommand=codes_scroll.set)
         self.codes_listbox.bind("<Double-1>", self.on_code_double_click)
 
-        results_box_frame = ttk.LabelFrame(lists_frame, text="🎲 Kết Quả API", padding="4")
+        results_box_frame = ttk.LabelFrame(lists_frame, text="🎲 Kết Quả ", padding="4")
         results_box_frame.grid(row=0, column=1, sticky="nsew", padx=(2, 0))
         results_box_frame.columnconfigure(0, weight=1)
         results_box_frame.rowconfigure(0, weight=1)
@@ -434,7 +434,7 @@ class MainWindow:
         self.video_panel.grid(row=0, column=0, sticky="nsew")
 
         # --- Nhật ký hệ thống ---
-        log_section = ttk.LabelFrame(self.main_container, text="📜 Nhật Ký Hệ Thống", padding="4")
+        log_section = ttk.LabelFrame(self.main_container, text="📜 Log system", padding="4")
         log_section.grid(row=3, column=0, sticky="nsew")
         log_section.columnconfigure(0, weight=1)
         log_section.rowconfigure(0, weight=1)

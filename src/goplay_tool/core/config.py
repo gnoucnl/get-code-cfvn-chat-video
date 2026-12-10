@@ -27,6 +27,12 @@ class ScannerConfig:
     # Khoảng đệm pixel cộng thêm quanh vùng chữ khi khóa ROI
     roi_padding: int = 16
 
+    # Cấu hình khóa đa vùng ROI (hỗ trợ 2-3+ giftcode hiển thị đồng thời hoặc thêm sau)
+    multi_roi_enabled: bool = True
+    max_locked_rois: int = 6
+    roi_discovery_interval_sec: float = 5.0
+    roi_cluster_max_area_ratio: float = 0.25
+
     # Cấu hình xác thực ứng viên 2of3 để khóa vùng ROI
     candidate_required_hits: int = 2
     candidate_window_frames: int = 3
@@ -53,6 +59,10 @@ class ScannerConfig:
         self.roi_scan_fps = max(0.5, min(float(self.roi_scan_fps), 15.0))
         self.ocr_confidence_threshold = max(0.0, min(float(self.ocr_confidence_threshold), 100.0))
         self.roi_padding = max(0, min(int(self.roi_padding), 120))
+        self.multi_roi_enabled = bool(self.multi_roi_enabled)
+        self.max_locked_rois = max(1, min(int(self.max_locked_rois), 12))
+        self.roi_discovery_interval_sec = max(0.0, min(float(self.roi_discovery_interval_sec), 60.0))
+        self.roi_cluster_max_area_ratio = max(0.05, min(float(self.roi_cluster_max_area_ratio), 0.60))
         self.candidate_window_frames = max(2, min(int(self.candidate_window_frames), 10))
         self.candidate_required_hits = max(2, min(int(self.candidate_required_hits), self.candidate_window_frames))
         self.candidate_iou_threshold = max(0.05, min(float(self.candidate_iou_threshold), 0.95))

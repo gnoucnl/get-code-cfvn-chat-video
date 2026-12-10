@@ -107,8 +107,12 @@ class VideoScannerController:
         with self._lock:
             roi_state_str = self.roi_scanner.state.value if self.roi_scanner else ROIState.IDLE.value
             roi_coords_str = ""
-            if self.roi_scanner and self.roi_scanner.locked_roi is not None:
-                roi_coords_str = str(self.roi_scanner.locked_roi.bbox.to_tuple())
+            roi_count = 0
+            roi_region_count = 0
+            if self.roi_scanner and self.roi_scanner.locked_rois:
+                roi_coords_str = self.roi_scanner.get_roi_summary()
+                roi_count = len(self.roi_scanner.locked_rois)
+                roi_region_count = self.roi_scanner.total_region_count()
 
             now = time.monotonic()
             self._ocr_fps_timestamps = [t for t in self._ocr_fps_timestamps if now - t <= 5.0]
@@ -125,6 +129,8 @@ class VideoScannerController:
                 "stream_status": self._stream_status,
                 "roi_state": roi_state_str,
                 "roi_coords": roi_coords_str,
+                "roi_count": roi_count,
+                "roi_region_count": roi_region_count,
                 "capture_fps": round(self.frame_buffer.get_capture_fps(), 1),
                 "ocr_fps": round(ocr_fps, 1),
                 "video_codes": self.app_state.video_detected_count,
@@ -392,6 +398,7 @@ class VideoScannerController:
         Trả về True nếu cần thử kết nối lại luồng, False nếu dừng bình thường.
         """
         last_frame_id = 0
+        ocr_scan_seq = 0
         last_telemetry_time = 0.0
         last_watchdog_time = time.monotonic()
 
@@ -446,20 +453,40 @@ class VideoScannerController:
             packet = self.frame_buffer.get_latest(after_frame_id=last_frame_id, timeout=0.1)
             if packet is not None:
                 last_frame_id = packet.frame_id
+                ocr_scan_seq += 1
 
-                # Chuẩn bị ảnh đầu vào (Full scan hoặc Crop ROI)
+                # Chuẩn bị danh sách tác vụ ảnh đầu vào (Full scan, Discovery probe hoặc Multi-ROI crops)
                 try:
-                    ocr_input, mode = self.roi_scanner.prepare_ocr_input(packet.frame)
-                    # Gửi sang tiến trình con OCR Worker xử lý
-                    ocr_res = self.ocr_client.scan_image(
-                        ocr_input,
-                        mode=mode,
-                        timeout=self.config.ocr_timeout_sec,
-                    )
-                    self._record_ocr_tick()
+                    tasks = self.roi_scanner.prepare_ocr_tasks(packet.frame, now=loop_start)
+                    task_results = []
+                    for task in tasks:
+                        if self._stop_event.is_set():
+                            break
+                        # Hỗ trợ cả OCRWorkerClient thực tế (có upscale) lẫn mock client trong unit test
+                        try:
+                            ocr_res = self.ocr_client.scan_image(
+                                task.image,
+                                mode=task.mode,
+                                timeout=self.config.ocr_timeout_sec,
+                                upscale=task.upscale,
+                            )
+                        except TypeError:
+                            ocr_res = self.ocr_client.scan_image(
+                                task.image,
+                                mode=task.mode,
+                                timeout=self.config.ocr_timeout_sec,
+                            )
+                        task_results.append((task, ocr_res))
 
-                    # Phân tích kết quả và cập nhật trạng thái Auto ROI
-                    self.roi_scanner.process_ocr_result(ocr_res, packet.frame, packet.frame_id)
+                    if task_results:
+                        self._record_ocr_tick()
+                        # Phân tích toàn bộ kết quả và cập nhật máy trạng thái Multi-ROI
+                        self.roi_scanner.process_ocr_results(
+                            task_results=task_results,
+                            frame=packet.frame,
+                            frame_seq=ocr_scan_seq,
+                            now=time.monotonic(),
+                        )
                 except Exception as exc:
                     self.logger.error("OCR", f"Lỗi quét OCR frame {packet.frame_id}: {exc}")
 

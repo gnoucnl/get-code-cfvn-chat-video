@@ -117,6 +117,7 @@ def send_request(
     image: np.ndarray | None = None,
     mode: str = "full",
     psm: int | None = None,
+    upscale: float | None = None,
 ) -> None:
     """Gửi yêu cầu lệnh và dữ liệu ảnh nhị phân qua luồng pipe (stdin)."""
     width = 0
@@ -132,7 +133,7 @@ def send_request(
             image = np.ascontiguousarray(image)
         raw_bytes = image.tobytes()
 
-    header = {
+    header: dict[str, Any] = {
         "cmd": cmd,
         "mode": mode,
         "width": width,
@@ -140,6 +141,8 @@ def send_request(
         "channels": channels,
         "psm": psm if psm is not None else (6 if mode == "roi" else 11),
     }
+    if upscale is not None and float(upscale) > 1.0:
+        header["upscale"] = float(upscale)
 
     header_bytes = json.dumps(header, ensure_ascii=False).encode("utf-8")
     header_len = len(header_bytes)

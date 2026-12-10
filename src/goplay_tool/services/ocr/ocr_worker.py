@@ -38,12 +38,17 @@ from goplay_tool.utils.process_manager import get_windows_creationflags, process
 _SRC_DIR = Path(__file__).resolve().parents[3]
 
 
-def preprocess_for_ocr(image: np.ndarray, mode: str = "full") -> tuple[np.ndarray, float]:
-    """Tiền xử lý ảnh đầu vào cho Tesseract, tối ưu tỷ lệ phóng đại cho vùng ROI nhỏ.
+def preprocess_for_ocr(
+    image: np.ndarray,
+    mode: str = "full",
+    upscale: float | None = None,
+) -> tuple[np.ndarray, float]:
+    """Tiền xử lý ảnh đầu vào cho Tesseract, tối ưu tỷ lệ phóng đại cho vùng ROI nhỏ (1 dòng hoặc cụm nhiều dòng).
 
     Args:
         image: Mảng numpy ảnh xám 2D hoặc ảnh BGR/BGRA 3D (`uint8`).
         mode: Chế độ nhận diện (`"full"` cho toàn khung hình hoặc `"roi"` cho vùng chọn cắt).
+        upscale: Hệ số phóng đại gợi ý tùy chọn (ví dụ `2.0` cho cụm ROI 2-3 dòng chữ nhỏ).
 
     Returns:
         Tuple gồm (ảnh đã tiền xử lý 2D, hệ số phóng đại `scale` để quy đổi tọa độ ngược).
@@ -64,21 +69,31 @@ def preprocess_for_ocr(image: np.ndarray, mode: str = "full") -> tuple[np.ndarra
     h = gray.shape[0]
     scale = 1.0
 
+    # Ưu tiên hệ số phóng đại gợi ý cho vùng ROI chữ nhỏ (kể cả khi gộp 2-3 dòng khiến h >= 64px)
+    if mode == "roi" and upscale is not None and float(upscale) > 1.0:
+        scale = min(float(upscale), 3.0)
+        gray = cv2.resize(gray, (0, 0), fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     # Nếu quét vùng ROI nhỏ có chiều cao dưới 64 pixel, phóng to 2x để Tesseract nhận dạng rõ ký tự
-    if mode == "roi" and h < 64:
+    elif mode == "roi" and h < 64:
         scale = 2.0
         gray = cv2.resize(gray, (0, 0), fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
 
     return gray, scale
 
 
-def run_tesseract_on_image(image: np.ndarray, tesseract_cmd: str, mode: str = "full") -> OCRResult:
+def run_tesseract_on_image(
+    image: np.ndarray,
+    tesseract_cmd: str,
+    mode: str = "full",
+    upscale: float | None = None,
+) -> OCRResult:
     """Thực thi nhận diện chữ trên mảng numpy ảnh sử dụng Tesseract OCR.
 
     Args:
         image: Mảng numpy ảnh.
         tesseract_cmd: Đường dẫn tuyệt đối tới file thực thi `tesseract.exe`.
         mode: Chế độ nhận diện (`"full"` hoặc `"roi"`).
+        upscale: Hệ số phóng đại gợi ý tùy chọn cho vùng ROI.
 
     Returns:
         Đối tượng `OCRResult` chứa danh sách từ, văn bản ghép đầy đủ và thời gian xử lý.
@@ -93,7 +108,7 @@ def run_tesseract_on_image(image: np.ndarray, tesseract_cmd: str, mode: str = "f
                 if tessdata_dir:
                     os.environ["TESSDATA_PREFIX"] = tessdata_dir
 
-        processed_img, scale = preprocess_for_ocr(image, mode=mode)
+        processed_img, scale = preprocess_for_ocr(image, mode=mode, upscale=upscale)
 
         # Cấu hình Page Segmentation Mode (PSM)
         # PSM 6: Giả định một khối văn bản đồng nhất duy nhất (rất chuẩn cho ROI giftcode 1-2 dòng)
@@ -239,7 +254,9 @@ def run_ocr_worker_stdio(tesseract_cmd: str) -> int:
                 continue
 
             mode = header.get("mode", "full")
-            result = run_tesseract_on_image(image, tesseract_cmd=tesseract_cmd, mode=mode)
+            raw_upscale = header.get("upscale")
+            upscale = float(raw_upscale) if raw_upscale is not None else None
+            result = run_tesseract_on_image(image, tesseract_cmd=tesseract_cmd, mode=mode, upscale=upscale)
             send_response(stdout_stream, result)
             continue
 
@@ -354,6 +371,7 @@ class OCRWorkerClient:
         image: np.ndarray,
         mode: str = "full",
         timeout: float = 5.0,
+        upscale: float | None = None,
     ) -> OCRResult:
         """Gửi khung hình tới OCR Worker và nhận kết quả quét an toàn với cơ chế timeout.
 
@@ -361,6 +379,7 @@ class OCRWorkerClient:
             image: Mảng numpy ảnh.
             mode: `"full"` cho toàn màn hình, `"roi"` cho vùng chọn.
             timeout: Thời gian tối đa chờ phản hồi (giây) trước khi tự ngắt để tránh treo ứng dụng.
+            upscale: Hệ số phóng đại gợi ý tùy chọn cho cụm ROI chữ nhỏ.
 
         Returns:
             Đối tượng `OCRResult`.
@@ -380,7 +399,7 @@ class OCRWorkerClient:
             assert self._process.stdout is not None
 
             try:
-                send_request(self._process.stdin, cmd="ocr", image=image, mode=mode)
+                send_request(self._process.stdin, cmd="ocr", image=image, mode=mode, upscale=upscale)
             except Exception as exc:
                 self.logger.error("OCR", f"Lỗi gửi dữ liệu ảnh qua pipe stdin: {exc}")
                 self.stop()
